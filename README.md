@@ -15,7 +15,7 @@ flowchart LR
     C -->|Admin through Laravel| D[CLOSED]
 ```
 
-The [unmanaged model](overdue/models.py) maps only `id`, `due_date`, `status` and `updated_at`. Laravel owns the schema, authentication, project management and user-facing actions. React calls Laravel's [authenticated endpoints](https://github.com/amaansayed184/tasklane-laravel-api#json-contract). The worker has no public HTTP endpoint, admin login or independent schema.
+The [unmanaged model](overdue/models.py) maps only `id`, `due_date`, `status` and `updated_at`. Laravel owns the schema, authentication, project management and user-facing actions. React calls Laravel's [authenticated endpoints](https://github.com/amaansayed184/tasklane-laravel-api#json-contract). The worker runs as a management command with its own limited database account.
 
 The [sweep](overdue/service.py) runs a single conditional update equivalent to the SQL below. The application supplies the UTC date and timestamp as parameters.
 
@@ -90,4 +90,8 @@ To repeat the [cross-service tests](https://github.com/amaansayed184/tasklane-la
 
 ## Deployment status
 
-Verified locally on Linux. The hosted worker, remote MySQL TLS, Windows scheduling and restart recovery on a deployment host remain unverified. Before submission, deploy the [Laravel API](https://github.com/amaansayed184/tasklane-laravel-api#deployment) and point the worker at the same persistent database. Set the service's private environment, check the dry-run count, enable one supervised schedule and verify a real transition through the API. The required public URL belongs to Laravel.
+The [live API](https://tasklane-malta.up.railway.app/api) and Django command share a Railway web container and a private MySQL service. The [GitHub Actions workflow](.github/workflows/deadlines.yml) schedules a run at 00:04 UTC each day with catch-up runs at 00:34 and 12:17 UTC. Due dates change at midnight UTC. Laravel blocks late edits even if GitHub delays a run.
+
+GitHub stores only the scheduler token as `OVERDUE_TRIGGER_TOKEN`. An authenticated POST to the Laravel job route runs `python manage.py mark_overdue` inside Railway and returns the updated row count. No database credentials are sent to GitHub. There is no separate Django URL to open in the browser.
+
+Use **Actions → Tasklane deadline check → Run workflow** to verify the deployed version. Two manual workflow runs on the hosted demo changed [two overdue rows](https://github.com/amaansayed184/tasklane-django-overdue/actions/runs/51553046968) and then [zero rows](https://github.com/amaansayed184/tasklane-django-overdue/actions/runs/51553604342). For redeployment follow the [Railway packaging instructions](https://github.com/amaansayed184/tasklane-laravel-api#redeploy-on-railway).
